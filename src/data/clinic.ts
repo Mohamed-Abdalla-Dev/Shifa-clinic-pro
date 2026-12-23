@@ -27,19 +27,39 @@ const DEFAULT_SETTINGS: ClinicSettings = {
   workingHoursEn: "Sat – Thu: 9:00 AM – 7:00 PM",
   bookingWindowDays: 14,
   cancelCutoffHours: 2,
-  updatedAt: new Date(),
+  updatedAt: new Date(0),
 };
+
+function isMissingRelationError(error: unknown): boolean {
+  if (typeof error !== "object" || error === null) return false;
+  const errObj = error as {
+    code?: unknown;
+    cause?: { code?: unknown };
+  };
+  return (
+    String(errObj.code ?? "") === "42P01" ||
+    String(errObj.cause?.code ?? "") === "42P01"
+  );
+}
 
 /**
  * Cached clinic settings used across Navbar, Footer, Tickets, and Booking Rules.
+ * Gracefully falls back to DEFAULT_SETTINGS if tables are not pushed yet on first deploy.
  */
 export async function getClinicSettings(): Promise<ClinicSettings> {
   "use cache";
   cacheLife("hours");
   cacheTag(CACHE_TAGS.settings);
 
-  const [row] = await db.select().from(clinicSettings).limit(1);
-  return row ?? DEFAULT_SETTINGS;
+  try {
+    const [row] = await db.select().from(clinicSettings).limit(1);
+    return row ?? DEFAULT_SETTINGS;
+  } catch (error) {
+    if (isMissingRelationError(error)) {
+      return DEFAULT_SETTINGS;
+    }
+    throw error;
+  }
 }
 
 /**
@@ -53,15 +73,23 @@ export async function getActiveDoctors(filters?: {
   cacheLife("minutes");
   cacheTag(CACHE_TAGS.doctors);
 
-  const rows = await db.query.doctors.findMany({
-    where: eq(doctors.isActive, true),
-    orderBy: [asc(doctors.id)],
-    with: {
-      timeOffs: {
-        orderBy: [asc(doctorTimeOff.offDate)],
+  let rows;
+  try {
+    rows = await db.query.doctors.findMany({
+      where: eq(doctors.isActive, true),
+      orderBy: [asc(doctors.id)],
+      with: {
+        timeOffs: {
+          orderBy: [asc(doctorTimeOff.offDate)],
+        },
       },
-    },
-  });
+    });
+  } catch (error) {
+    if (isMissingRelationError(error)) {
+      return [];
+    }
+    throw error;
+  }
 
   const q = filters?.query?.trim().toLowerCase() ?? "";
   const spec = filters?.specialty?.trim() ?? "";
@@ -105,17 +133,24 @@ export async function getDoctorBySlugOrId(slugOrId: string) {
   const asNum = Number(slugOrId);
   const isNumericId = Number.isInteger(asNum) && asNum > 0;
 
-  return db.query.doctors.findFirst({
-    where: and(
-      eq(doctors.isActive, true),
-      isNumericId ? eq(doctors.id, asNum) : eq(doctors.slug, slugOrId),
-    ),
-    with: {
-      timeOffs: {
-        orderBy: [asc(doctorTimeOff.offDate)],
+  try {
+    return await db.query.doctors.findFirst({
+      where: and(
+        eq(doctors.isActive, true),
+        isNumericId ? eq(doctors.id, asNum) : eq(doctors.slug, slugOrId),
+      ),
+      with: {
+        timeOffs: {
+          orderBy: [asc(doctorTimeOff.offDate)],
+        },
       },
-    },
-  });
+    });
+  } catch (error) {
+    if (isMissingRelationError(error)) {
+      return undefined;
+    }
+    throw error;
+  }
 }
 
 /**

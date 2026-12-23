@@ -9,12 +9,13 @@ import { AppointmentsManager } from "@/components/admin/AppointmentsManager";
 import { Skeleton } from "@/components/ui/skeleton";
 
 async function AppointmentsContent() {
-  const todayStr = getClinicNow().dateStr;
+  // Call uncached auth-gated queries FIRST before `new Date()` so Next.js 16 PPR allows dynamic time!
   const [appointments, doctors, settings] = await Promise.all([
     getAdminAppointments({ date: "all" }),
     getAdminDoctors(),
     getClinicSettings(),
   ]);
+  const todayStr = getClinicNow().dateStr;
 
   return (
     <AppointmentsManager
