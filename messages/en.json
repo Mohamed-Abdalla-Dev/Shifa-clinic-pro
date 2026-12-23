@@ -1,0 +1,13 @@
+{
+  "brand": {
+    "name": "Shifa Smart Clinic",
+    "short": "Shifa",
+    "console": "CLINIC CONSOLE"
+  },
+  "nav": {
+    "home": "Doctors",
+    "lookup": "Track Booking",
+    "admin": "Reception Portal",
+    "switchLang": "عربي"
+  }
+}
