@@ -16,9 +16,7 @@ async function LoginContent({
 }) {
   const [sp, session] = await Promise.all([searchParams, getServerSession()]);
   const safeRedirect =
-    sp.redirect &&
-    sp.redirect.startsWith("/") &&
-    !sp.redirect.startsWith("//")
+    sp.redirect && sp.redirect.startsWith("/") && !sp.redirect.startsWith("//")
       ? sp.redirect
       : "/admin";
 
@@ -45,7 +43,9 @@ export default async function LoginPage({
   return (
     <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-12">
       <Suspense
-        fallback={<Skeleton className="h-[420px] w-full max-w-md rounded-2xl" />}
+        fallback={
+          <Skeleton className="h-[420px] w-full max-w-md rounded-2xl" />
+        }
       >
         <LoginContent locale={locale} searchParams={searchParams} />
       </Suspense>

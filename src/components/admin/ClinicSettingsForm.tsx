@@ -63,7 +63,9 @@ export function ClinicSettingsForm({
       <Card className="rounded-2xl border-slate-200 bg-white">
         <CardHeader>
           <CardTitle className="text-base font-bold">
-            {isAr ? "هوية العيادة وبيانات التواصل" : "Clinic Identity & Contact"}
+            {isAr
+              ? "هوية العيادة وبيانات التواصل"
+              : "Clinic Identity & Contact"}
           </CardTitle>
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-2">
@@ -72,7 +74,9 @@ export function ClinicSettingsForm({
             <Input
               required
               value={form.nameAr}
-              onChange={(e) => setForm((p) => ({ ...p, nameAr: e.target.value }))}
+              onChange={(e) =>
+                setForm((p) => ({ ...p, nameAr: e.target.value }))
+              }
             />
           </div>
           <div className="space-y-1.5">
@@ -81,7 +85,9 @@ export function ClinicSettingsForm({
               required
               dir="ltr"
               value={form.nameEn}
-              onChange={(e) => setForm((p) => ({ ...p, nameEn: e.target.value }))}
+              onChange={(e) =>
+                setForm((p) => ({ ...p, nameEn: e.target.value }))
+              }
             />
           </div>
           <div className="space-y-1.5">
@@ -132,7 +138,9 @@ export function ClinicSettingsForm({
               required
               dir="ltr"
               value={form.phone}
-              onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))}
+              onChange={(e) =>
+                setForm((p) => ({ ...p, phone: e.target.value }))
+              }
             />
           </div>
           <div className="space-y-1.5">
@@ -156,7 +164,9 @@ export function ClinicSettingsForm({
       <Card className="rounded-2xl border-slate-200 bg-white">
         <CardHeader>
           <CardTitle className="text-base font-bold">
-            {isAr ? "قواعد الحجز والعملة وساعات العمل" : "Booking Rules, Currency & Hours"}
+            {isAr
+              ? "قواعد الحجز والعملة وساعات العمل"
+              : "Booking Rules, Currency & Hours"}
           </CardTitle>
         </CardHeader>
         <CardContent className="grid gap-4 sm:grid-cols-3">
@@ -171,7 +181,9 @@ export function ClinicSettingsForm({
             />
           </div>
           <div className="space-y-1.5">
-            <Label>{isAr ? "رمز العملة (إنجليزي)" : "Currency Symbol (EN)"}</Label>
+            <Label>
+              {isAr ? "رمز العملة (إنجليزي)" : "Currency Symbol (EN)"}
+            </Label>
             <Input
               required
               dir="ltr"
@@ -194,7 +206,9 @@ export function ClinicSettingsForm({
           </div>
           <div className="space-y-1.5">
             <Label>
-              {isAr ? "أفق الحجز المسبق (أيام: 7–30)" : "Booking Window (7–30 days)"}
+              {isAr
+                ? "أفق الحجز المسبق (أيام: 7–30)"
+                : "Booking Window (7–30 days)"}
             </Label>
             <Input
               type="number"
@@ -228,7 +242,9 @@ export function ClinicSettingsForm({
           </div>
           <div className="space-y-1.5 sm:col-span-3 grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label>{isAr ? "ساعات العمل المعروضة (عربي)" : "Working Hours (AR)"}</Label>
+              <Label>
+                {isAr ? "ساعات العمل المعروضة (عربي)" : "Working Hours (AR)"}
+              </Label>
               <Input
                 required
                 value={form.workingHoursAr}
@@ -238,7 +254,9 @@ export function ClinicSettingsForm({
               />
             </div>
             <div className="space-y-1.5">
-              <Label>{isAr ? "ساعات العمل المعروضة (إنجليزي)" : "Working Hours (EN)"}</Label>
+              <Label>
+                {isAr ? "ساعات العمل المعروضة (إنجليزي)" : "Working Hours (EN)"}
+              </Label>
               <Input
                 required
                 dir="ltr"
@@ -253,7 +271,11 @@ export function ClinicSettingsForm({
       </Card>
 
       <div className="flex justify-end">
-        <Button type="submit" disabled={isSaving} className="h-11 rounded-xl px-7 font-semibold">
+        <Button
+          type="submit"
+          disabled={isSaving}
+          className="h-11 rounded-xl px-7 font-semibold"
+        >
           {isSaving ? (
             <Loader2 className="h-4 w-4 animate-spin" />
           ) : (

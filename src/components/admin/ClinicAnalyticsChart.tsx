@@ -32,8 +32,8 @@ export function ClinicAnalyticsChart({
         >
           <defs>
             <linearGradient id="shifaRevGrad" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="#0F766E" stopOpacity={0.35} />
-              <stop offset="95%" stopColor="#0F766E" stopOpacity={0.02} />
+              <stop offset="5%" stopColor="#0D9488" stopOpacity={0.35} />
+              <stop offset="95%" stopColor="#0D9488" stopOpacity={0.02} />
             </linearGradient>
           </defs>
           <CartesianGrid
@@ -69,7 +69,7 @@ export function ClinicAnalyticsChart({
           <Area
             type="monotone"
             dataKey="revenue"
-            stroke="#0F766E"
+            stroke="#0D9488"
             strokeWidth={2.5}
             fillOpacity={1}
             fill="url(#shifaRevGrad)"

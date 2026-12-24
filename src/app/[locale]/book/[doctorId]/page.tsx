@@ -12,7 +12,14 @@ import {
   getLiveBookedSlots,
 } from "@/data/clinic";
 import { formatFee, WEEKDAY_LABELS } from "@/lib/format";
-import { formatTimeSlot, getClinicNow } from "@/lib/slots";
+import {
+  addDaysToYMD,
+  formatTimeSlot,
+  generateDoctorSlots,
+  getBookingCalendarDays,
+  getClinicNow,
+  isSlotInPast,
+} from "@/lib/slots";
 import { ClinicNavbar } from "@/components/clinic/ClinicNavbar";
 import { ClinicFooter } from "@/components/clinic/ClinicFooter";
 import { BookingScheduler } from "@/components/clinic/BookingScheduler";
@@ -41,10 +48,40 @@ async function BookingContent({
   }
 
   const clinicNow = getClinicNow();
-  const selectedDate =
-    sp.date && /^\d{4}-\d{2}-\d{2}$/.test(sp.date) && sp.date >= clinicNow.dateStr
-      ? sp.date
-      : clinicNow.dateStr;
+  const maxDate = addDaysToYMD(
+    clinicNow.dateStr,
+    settings.bookingWindowDays - 1,
+  );
+  const timeOffSet = new Set(doctor.timeOffs.map((t) => t.offDate));
+  const allDoctorSlots = generateDoctorSlots(doctor);
+
+  const hasValidRequestedDate =
+    Boolean(sp.date) &&
+    /^\d{4}-\d{2}-\d{2}$/.test(sp.date!) &&
+    sp.date! >= clinicNow.dateStr &&
+    sp.date! <= maxDate;
+
+  // Smart default date: if no explicit ?date=, auto-select the first working day with at least one upcoming slot!
+  let selectedDate = clinicNow.dateStr;
+  if (hasValidRequestedDate) {
+    selectedDate = sp.date!;
+  } else {
+    const windowDays = getBookingCalendarDays(
+      settings.bookingWindowDays,
+      clinicNow.dateStr,
+    );
+    const firstOpenDay = windowDays.find(
+      (d) =>
+        doctor.availableDays.includes(d.dayOfWeek) &&
+        !timeOffSet.has(d.dateStr) &&
+        allDoctorSlots.some(
+          (slot) => !isSlotInPast(d.dateStr, slot, clinicNow),
+        ),
+    );
+    if (firstOpenDay) {
+      selectedDate = firstOpenDay.dateStr;
+    }
+  }
 
   const bookedSlots = await getLiveBookedSlots(doctor.id, selectedDate);
   const isAr = locale === "ar";

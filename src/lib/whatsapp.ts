@@ -135,7 +135,7 @@ export function buildPatientConfirmWhatsAppUrl(params: {
   const phone = normalizePhone(
     params.clinicWhatsappPhone ||
       process.env.NEXT_PUBLIC_CLINIC_WHATSAPP ||
-      "218912345678",
+      "218930226395",
   );
   const isAr = params.locale === "ar";
   const dateLabel = formatFullDate(params.appointmentDate, params.locale);

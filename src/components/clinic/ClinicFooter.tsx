@@ -46,13 +46,15 @@ export function ClinicFooter({
                 </Link>
               </li>
               <li>
-                <Link
-                  href="/admin"
-                  prefetch={false}
+                {/* Full document navigation hits proxy.ts BEFORE any admin UI renders — zero flicker! */}
+                <a
+                  href={`/${locale}/admin`}
                   className="font-semibold text-primary hover:underline"
                 >
-                  {isAr ? "بوابة الاستقبال والإدارة" : "Staff Reception Console"}
-                </Link>
+                  {isAr
+                    ? "بوابة الاستقبال والإدارة"
+                    : "Staff Reception Console"}
+                </a>
               </li>
             </ul>
           </div>

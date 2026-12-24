@@ -122,6 +122,11 @@ export async function createWalkInBookingAction(
 
     const doctor = await db.query.doctors.findFirst({
       where: eq(doctors.id, data.doctorId),
+      with: {
+        timeOffs: {
+          where: eq(doctorTimeOff.offDate, data.appointmentDate),
+        },
+      },
     });
 
     if (!doctor) {
@@ -132,6 +137,12 @@ export async function createWalkInBookingAction(
     if (!doctor.availableDays.includes(dow)) {
       throw new BusinessRuleError(
         "Selected date is not in this doctor's working days",
+      );
+    }
+
+    if (doctor.timeOffs.length > 0) {
+      throw new BusinessRuleError(
+        `Doctor is on leave on ${data.appointmentDate} (${doctor.timeOffs[0].reasonEn})`,
       );
     }
 
@@ -265,10 +276,8 @@ export async function updateAppointmentStatusAction(
             status === "checked_in"
               ? (existing.checkedInAt ?? now)
               : existing.checkedInAt,
-          completedAt:
-            status === "completed" ? now : existing.completedAt,
-          cancelledAt:
-            status === "cancelled" ? now : existing.cancelledAt,
+          completedAt: status === "completed" ? now : existing.completedAt,
+          cancelledAt: status === "cancelled" ? now : existing.cancelledAt,
         })
         .where(eq(appointments.id, appointmentId));
     } catch (err) {
@@ -347,7 +356,10 @@ const doctorUpsertSchema = z.object({
     .trim()
     .min(2)
     .max(120)
-    .regex(/^[a-z0-9-]+$/, "Slug must contain lowercase letters, numbers, and hyphens only"),
+    .regex(
+      /^[a-z0-9-]+$/,
+      "Slug must contain lowercase letters, numbers, and hyphens only",
+    ),
   nameAr: z.string().trim().min(2).max(120),
   nameEn: z.string().trim().min(2).max(120),
   specialtyAr: z.string().trim().min(2).max(80),
@@ -387,8 +399,7 @@ const doctorUpsertSchema = z.object({
     .number()
     .int()
     .refine(
-      (v) =>
-        (ALLOWED_SLOT_DURATIONS as readonly number[]).includes(v),
+      (v) => (ALLOWED_SLOT_DURATIONS as readonly number[]).includes(v),
       "Duration must be 15, 20, 30, 45, or 60 minutes",
     ),
   isActive: z.boolean().default(true),
@@ -412,7 +423,9 @@ export async function upsertDoctorAction(
       hasBreak &&
       timeToMinutes(data.breakEndTime!) <= timeToMinutes(data.breakStartTime!)
     ) {
-      throw new BusinessRuleError("Break end time must be after break start time");
+      throw new BusinessRuleError(
+        "Break end time must be after break start time",
+      );
     }
 
     let doctorId: number;
@@ -630,7 +643,10 @@ export async function updateClinicSettingsAction(
     const data = settingsSchema.parse(input);
     const cleanedWhatsapp = normalizePhone(data.whatsappPhone);
 
-    const existing = await db.select({ id: clinicSettings.id }).from(clinicSettings).limit(1);
+    const existing = await db
+      .select({ id: clinicSettings.id })
+      .from(clinicSettings)
+      .limit(1);
 
     if (existing.length > 0) {
       await db

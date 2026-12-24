@@ -95,7 +95,9 @@ export function PatientsManager({
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder={isAr ? "بحث بالاسم أو الهاتف..." : "Search name or phone..."}
+            placeholder={
+              isAr ? "بحث بالاسم أو الهاتف..." : "Search name or phone..."
+            }
             className="bg-white ps-9"
           />
         </div>
@@ -105,7 +107,9 @@ export function PatientsManager({
         <CardContent className="p-0">
           {visible.length === 0 ? (
             <p className="py-12 text-center text-sm text-muted-foreground">
-              {isAr ? "لا توجد ملفات مرضى مطابقة." : "No matching patient records."}
+              {isAr
+                ? "لا توجد ملفات مرضى مطابقة."
+                : "No matching patient records."}
             </p>
           ) : (
             <div className="overflow-x-auto">
@@ -117,7 +121,9 @@ export function PatientsManager({
                     <TableHead>{isAr ? "عدد الزيارات" : "Visits"}</TableHead>
                     <TableHead>{isAr ? "عدم حضور" : "No-Shows"}</TableHead>
                     <TableHead>{isAr ? "آخر موعد" : "Last Visit"}</TableHead>
-                    <TableHead className="text-end">{isAr ? "الملف" : "Profile"}</TableHead>
+                    <TableHead className="text-end">
+                      {isAr ? "الملف" : "Profile"}
+                    </TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -164,7 +170,10 @@ export function PatientsManager({
                         </TableCell>
                         <TableCell className="text-xs text-muted-foreground">
                           {lastVisit ? (
-                            <span dir="ltr" className="inline-block font-mono-tabular">
+                            <span
+                              dir="ltr"
+                              className="inline-block font-mono-tabular"
+                            >
                               {lastVisit.appointmentDate}
                             </span>
                           ) : (
@@ -266,11 +275,17 @@ export function PatientsManager({
                       </span>
                     </p>
                     <p className="mt-0.5 text-muted-foreground">
-                      <span dir="ltr" className="inline-block font-mono-tabular">
+                      <span
+                        dir="ltr"
+                        className="inline-block font-mono-tabular"
+                      >
                         {appt.bookingRef}
                       </span>{" "}
                       ·{" "}
-                      <span dir="ltr" className="inline-block font-mono-tabular">
+                      <span
+                        dir="ltr"
+                        className="inline-block font-mono-tabular"
+                      >
                         {appt.appointmentDate}
                       </span>{" "}
                       · {formatTimeSlot(appt.timeSlot, locale)}
@@ -282,7 +297,9 @@ export function PatientsManager({
                     </span>
                     <Badge
                       variant="outline"
-                      className={APPOINTMENT_STATUS_META[appt.status].badgeClass}
+                      className={
+                        APPOINTMENT_STATUS_META[appt.status].badgeClass
+                      }
                     >
                       {APPOINTMENT_STATUS_META[appt.status][locale]}
                     </Badge>

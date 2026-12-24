@@ -4,7 +4,9 @@ import { Button } from "@/components/ui/button";
 export default function NotFound() {
   return (
     <main className="flex min-h-screen flex-col items-center justify-center bg-background px-4 text-center">
-      <p className="font-mono-tabular text-sm font-semibold text-primary">404</p>
+      <p className="font-mono-tabular text-sm font-semibold text-primary">
+        404
+      </p>
       <h1 className="mt-2 text-3xl font-bold text-foreground">
         الصفحة غير موجودة / Page Not Found
       </h1>

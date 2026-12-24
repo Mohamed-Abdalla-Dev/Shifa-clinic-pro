@@ -63,9 +63,7 @@ export default async function LookupPage({
         </div>
 
         <Suspense
-          fallback={
-            <Skeleton className="mx-auto h-64 max-w-2xl rounded-2xl" />
-          }
+          fallback={<Skeleton className="mx-auto h-64 max-w-2xl rounded-2xl" />}
         >
           <LookupWrapper searchParams={searchParams} />
         </Suspense>

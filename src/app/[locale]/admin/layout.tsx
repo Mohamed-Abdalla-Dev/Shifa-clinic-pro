@@ -1,12 +1,12 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { hasLocale } from "next-intl";
+import { Loader2 } from "lucide-react";
 import { routing, type AppLocale } from "@/i18n/routing";
 import { redirect } from "@/i18n/navigation";
 import { getServerSession } from "@/lib/auth-guard";
 import { getClinicSettings } from "@/data/clinic";
 import { AdminSidebar } from "@/components/admin/AdminSidebar";
-import { Skeleton } from "@/components/ui/skeleton";
 
 async function AdminProtectedShell({
   locale,
@@ -41,20 +41,14 @@ async function AdminProtectedShell({
   );
 }
 
-function AdminSkeleton() {
+/**
+ * Neutral auth-check fallback: NEVER paints the dark admin sidebar before
+ * `getServerSession()` confirms the user is authenticated (prevents flash on redirect!).
+ */
+function AdminAuthFallback() {
   return (
-    <div className="flex min-h-screen bg-[#F8FAFC]">
-      <div className="hidden w-64 shrink-0 bg-[#0F172A] lg:block" />
-      <div className="flex-1 space-y-6 p-6 lg:p-8">
-        <Skeleton className="h-9 w-56" />
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <Skeleton className="h-28 rounded-2xl" />
-          <Skeleton className="h-28 rounded-2xl" />
-          <Skeleton className="h-28 rounded-2xl" />
-          <Skeleton className="h-28 rounded-2xl" />
-        </div>
-        <Skeleton className="h-72 rounded-2xl" />
-      </div>
+    <div className="flex min-h-screen items-center justify-center bg-slate-50">
+      <Loader2 className="h-6 w-6 animate-spin text-teal-600" />
     </div>
   );
 }
@@ -72,7 +66,7 @@ export default async function AdminLayout({
   }
 
   return (
-    <Suspense fallback={<AdminSkeleton />}>
+    <Suspense fallback={<AdminAuthFallback />}>
       <AdminProtectedShell locale={locale}>{children}</AdminProtectedShell>
     </Suspense>
   );

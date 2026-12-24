@@ -28,15 +28,12 @@ import {
   deleteDoctorTimeOffAction,
   upsertDoctorAction,
 } from "@/actions/admin";
-import {
-  CLINIC_SPECIALTIES,
-  formatFee,
-  WEEKDAY_LABELS,
-} from "@/lib/format";
+import { CLINIC_SPECIALTIES, formatFee, WEEKDAY_LABELS } from "@/lib/format";
 import { ALLOWED_SLOT_DURATIONS, formatTimeSlot } from "@/lib/slots";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -69,7 +66,10 @@ export function DoctorsManager({
   const [isUploading, setIsUploading] = useState(false);
 
   const [modalOpen, setModalOpen] = useState(false);
+  // Tracks only an unsaved newly-uploaded Blob key in this modal session (never deletes saved DB blob on Cancel!)
+  const [unsavedBlobKey, setUnsavedBlobKey] = useState<string | null>(null);
   const [timeOffDoctorId, setTimeOffDoctorId] = useState<number | null>(null);
+  const [offDateDraft, setOffDateDraft] = useState<string>("");
   const timeOffDoctor =
     timeOffDoctorId !== null
       ? (initialDoctors.find((d) => d.id === timeOffDoctorId) ?? null)
@@ -97,7 +97,21 @@ export function DoctorsManager({
     isActive: true,
   });
 
+  const closeModalAndCleanup = () => {
+    if (unsavedBlobKey) {
+      // Best-effort cleanup of an abandoned upload if admin clicked Cancel without saving
+      fetch("/api/admin/upload-avatar", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ key: unsavedBlobKey }),
+      }).catch(() => {});
+      setUnsavedBlobKey(null);
+    }
+    setModalOpen(false);
+  };
+
   const openCreate = () => {
+    setUnsavedBlobKey(null);
     setForm({
       id: undefined,
       slug: "",
@@ -123,6 +137,7 @@ export function DoctorsManager({
   };
 
   const openEdit = (doc: AdminDoctorRow) => {
+    setUnsavedBlobKey(null);
     setForm({
       id: doc.id,
       slug: doc.slug,
@@ -163,8 +178,9 @@ export function DoctorsManager({
     try {
       const fd = new FormData();
       fd.append("file", file);
-      if (form.avatarBlobKey) {
-        fd.append("previousKey", form.avatarBlobKey);
+      // Only auto-replace an unsaved draft upload; saved DB blobs are deleted ONLY on Save!
+      if (unsavedBlobKey) {
+        fd.append("previousKey", unsavedBlobKey);
       }
       const res = await fetch("/api/admin/upload-avatar", {
         method: "POST",
@@ -172,6 +188,7 @@ export function DoctorsManager({
       });
       if (!res.ok) throw new Error("Upload failed");
       const uploaded = (await res.json()) as { url: string; key: string };
+      setUnsavedBlobKey(uploaded.key);
       setForm((p) => ({
         ...p,
         avatarUrl: uploaded.url,
@@ -219,7 +236,10 @@ export function DoctorsManager({
       toast.error(res.error ?? "Failed to save doctor");
       return { ok: false };
     }
-    toast.success(isAr ? "تم حفظ ملف الطبيب وجدول دوامه" : "Doctor profile saved");
+    toast.success(
+      isAr ? "تم حفظ ملف الطبيب وجدول دوامه" : "Doctor profile saved",
+    );
+    setUnsavedBlobKey(null);
     setModalOpen(false);
     return { ok: true };
   }, null);
@@ -238,6 +258,7 @@ export function DoctorsManager({
         return { ok: false };
       }
       toast.success(isAr ? "تمت إضافة يوم الإجازة" : "Leave date added");
+      setOffDateDraft("");
       return { ok: true };
     },
     null,
@@ -282,7 +303,9 @@ export function DoctorsManager({
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-extrabold text-foreground">
-            {isAr ? "الأطباء وجداول الدوام والإجازات" : "Doctors, Schedules & Leave"}
+            {isAr
+              ? "الأطباء وجداول الدوام والإجازات"
+              : "Doctors, Schedules & Leave"}
           </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {isAr
@@ -305,11 +328,17 @@ export function DoctorsManager({
               <TableHeader>
                 <TableRow>
                   <TableHead>{isAr ? "الطبيب" : "Specialist"}</TableHead>
-                  <TableHead>{isAr ? "الدوام ومدة الكشف" : "Schedule & Duration"}</TableHead>
+                  <TableHead>
+                    {isAr ? "الدوام ومدة الكشف" : "Schedule & Duration"}
+                  </TableHead>
                   <TableHead>{isAr ? "الرسوم" : "Fees"}</TableHead>
-                  <TableHead>{isAr ? "الإجازات القادمة" : "Time-Off"}</TableHead>
+                  <TableHead>
+                    {isAr ? "الإجازات القادمة" : "Time-Off"}
+                  </TableHead>
                   <TableHead>{isAr ? "الحالة" : "Status"}</TableHead>
-                  <TableHead className="text-end">{isAr ? "إجراءات" : "Actions"}</TableHead>
+                  <TableHead className="text-end">
+                    {isAr ? "إجراءات" : "Actions"}
+                  </TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -346,8 +375,10 @@ export function DoctorsManager({
                         {formatTimeSlot(doc.workEndTime, locale)}
                       </p>
                       <p className="text-muted-foreground">
-                        {doc.slotDurationMinutes} {isAr ? "دقيقة / كشف" : "min / slot"} ·{" "}
-                        {doc.availableDays.length} {isAr ? "أيام/أسبوع" : "days/wk"}
+                        {doc.slotDurationMinutes}{" "}
+                        {isAr ? "دقيقة / كشف" : "min / slot"} ·{" "}
+                        {doc.availableDays.length}{" "}
+                        {isAr ? "أيام/أسبوع" : "days/wk"}
                       </p>
                     </TableCell>
 
@@ -371,8 +402,7 @@ export function DoctorsManager({
                       >
                         <CalendarOff className="h-3.5 w-3.5 text-amber-600" />
                         <span>
-                          {doc.timeOffs.length}{" "}
-                          {isAr ? "إجازات" : "dates"}
+                          {doc.timeOffs.length} {isAr ? "إجازات" : "dates"}
                         </span>
                       </Button>
                     </TableCell>
@@ -438,7 +468,7 @@ export function DoctorsManager({
                 type="button"
                 variant="ghost"
                 size="icon-sm"
-                onClick={() => setModalOpen(false)}
+                onClick={closeModalAndCleanup}
               >
                 <X className="h-4 w-4" />
               </Button>
@@ -528,7 +558,9 @@ export function DoctorsManager({
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label>{isAr ? "النبذة التعريفية (إنجليزي)" : "Bio (EN)"}</Label>
+                  <Label>
+                    {isAr ? "النبذة التعريفية (إنجليزي)" : "Bio (EN)"}
+                  </Label>
                   <textarea
                     required
                     dir="ltr"
@@ -620,7 +652,10 @@ export function DoctorsManager({
                       required
                       value={form.workStartTime}
                       onChange={(e) =>
-                        setForm((p) => ({ ...p, workStartTime: e.target.value }))
+                        setForm((p) => ({
+                          ...p,
+                          workStartTime: e.target.value,
+                        }))
                       }
                       className="bg-white"
                     />
@@ -649,7 +684,10 @@ export function DoctorsManager({
                       dir="ltr"
                       value={form.breakStartTime}
                       onChange={(e) =>
-                        setForm((p) => ({ ...p, breakStartTime: e.target.value }))
+                        setForm((p) => ({
+                          ...p,
+                          breakStartTime: e.target.value,
+                        }))
                       }
                       className="bg-white"
                     />
@@ -787,7 +825,7 @@ export function DoctorsManager({
                   <Button
                     type="button"
                     variant="outline"
-                    onClick={() => setModalOpen(false)}
+                    onClick={closeModalAndCleanup}
                   >
                     {isAr ? "إلغاء" : "Cancel"}
                   </Button>
@@ -815,7 +853,9 @@ export function DoctorsManager({
             <div className="mb-4 flex items-center justify-between border-b border-border pb-3">
               <div>
                 <h2 className="text-base font-bold text-foreground">
-                  {isAr ? "إجازات وأيام إغلاق الطبيب" : "Doctor Time-Off & Leave Dates"}
+                  {isAr
+                    ? "إجازات وأيام إغلاق الطبيب"
+                    : "Doctor Time-Off & Leave Dates"}
                 </h2>
                 <p className="text-xs text-primary">
                   {isAr ? timeOffDoctor.nameAr : timeOffDoctor.nameEn}
@@ -835,17 +875,20 @@ export function DoctorsManager({
               <div className="grid gap-3 sm:grid-cols-3">
                 <div className="space-y-1">
                   <Label className="text-xs">{isAr ? "التاريخ" : "Date"}</Label>
-                  <Input type="date" name="offDate" dir="ltr" required />
+                  <DatePicker
+                    name="offDate"
+                    value={offDateDraft}
+                    onChange={setOffDateDraft}
+                    locale={locale}
+                    placeholder={isAr ? "اختر يوم الإجازة" : "Pick leave date"}
+                    className="w-full"
+                  />
                 </div>
                 <div className="space-y-1">
                   <Label className="text-xs">
                     {isAr ? "السبب (عربي)" : "Reason (AR)"}
                   </Label>
-                  <Input
-                    name="reasonAr"
-                    defaultValue="إجازة الطبيب"
-                    required
-                  />
+                  <Input name="reasonAr" defaultValue="إجازة الطبيب" required />
                 </div>
                 <div className="space-y-1">
                   <Label className="text-xs">
@@ -865,7 +908,9 @@ export function DoctorsManager({
                 disabled={isAddingTimeOff}
                 className="rounded-xl"
               >
-                {isAddingTimeOff && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                {isAddingTimeOff && (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                )}
                 <span>{isAr ? "إغلاق هذا اليوم للطبيب" : "Block Date"}</span>
               </Button>
             </form>

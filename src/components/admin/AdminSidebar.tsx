@@ -168,7 +168,15 @@ export function AdminSidebar({
             <p className="truncate text-xs font-semibold text-white">
               {staffName}{" "}
               <span className="text-[10px] text-teal-400">
-                ({staffRole === "admin" ? (isAr ? "مدير" : "Admin") : isAr ? "استقبال" : "Staff"})
+                (
+                {staffRole === "admin"
+                  ? isAr
+                    ? "مدير"
+                    : "Admin"
+                  : isAr
+                    ? "استقبال"
+                    : "Staff"}
+                )
               </span>
             </p>
             <p className="truncate text-[11px] text-slate-400">

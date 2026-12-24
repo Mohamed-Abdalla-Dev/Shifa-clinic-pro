@@ -41,6 +41,7 @@ import { buildReceptionWhatsAppUrl } from "@/lib/whatsapp";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { DatePicker } from "@/components/ui/date-picker";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -190,13 +191,16 @@ export function AppointmentsManager({
         toast.error(res.error ?? "Status update failed");
         return;
       }
-      toast.success(isAr ? "تم تحديث حالة الموعد" : "Appointment status updated");
+      toast.success(
+        isAr ? "تم تحديث حالة الموعد" : "Appointment status updated",
+      );
     });
   };
 
-  const visible = initialAppointments.filter((row) => {
-    if (dateFilter !== "all" && row.appointmentDate !== dateFilter) return false;
-    if (statusFilter !== "all" && row.status !== statusFilter) return false;
+  // Base filter (date + doctor + quick search) so every status pill shows its true count!
+  const baseFiltered = initialAppointments.filter((row) => {
+    if (dateFilter !== "all" && row.appointmentDate !== dateFilter)
+      return false;
     if (doctorFilter !== "all" && String(row.doctorId) !== doctorFilter) {
       return false;
     }
@@ -215,6 +219,11 @@ export function AppointmentsManager({
     }
     return true;
   });
+
+  const visible =
+    statusFilter === "all"
+      ? baseFiltered
+      : baseFiltered.filter((row) => row.status === statusFilter);
 
   const currency = {
     symbolAr: settings.currencySymbolAr,
@@ -242,15 +251,17 @@ export function AppointmentsManager({
           className="rounded-xl font-semibold"
         >
           <Plus className="h-4 w-4" />
-          <span>{isAr ? "حجز سريع (حضوري / هاتف)" : "Quick Walk-in / Phone"}</span>
+          <span>
+            {isAr ? "حجز سريع (حضوري / هاتف)" : "Quick Walk-in / Phone"}
+          </span>
         </Button>
       </div>
 
       {/* Filters Toolbar */}
       <Card className="rounded-2xl border-slate-200 bg-white">
         <CardContent className="space-y-4 p-4">
-          <div className="grid gap-3 md:grid-cols-4">
-            <div className="relative md:col-span-2">
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+            <div className="relative flex-1">
               <Search className="pointer-events-none absolute top-1/2 start-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 value={searchText}
@@ -264,18 +275,21 @@ export function AppointmentsManager({
               />
             </div>
 
-            <div className="flex items-center gap-2">
-              <Input
-                type="date"
-                dir="ltr"
+            <div className="flex flex-wrap items-center gap-2">
+              <DatePicker
                 value={dateFilter === "all" ? "" : dateFilter}
-                onChange={(e) => setDateFilter(e.target.value || "all")}
-                className="flex-1"
+                onChange={(nextYmd) => setDateFilter(nextYmd || "all")}
+                locale={locale}
+                showStepButtons
+                baseDateForStep={todayStr}
+                placeholder={isAr ? "كل التواريخ" : "All Dates"}
+                className="min-w-[210px] flex-1 sm:flex-none"
               />
               <Button
                 type="button"
                 variant={dateFilter === todayStr ? "default" : "outline"}
                 size="sm"
+                className="h-9 rounded-lg"
                 onClick={() => setDateFilter(todayStr)}
               >
                 {isAr ? "اليوم" : "Today"}
@@ -284,26 +298,27 @@ export function AppointmentsManager({
                 type="button"
                 variant={dateFilter === "all" ? "default" : "outline"}
                 size="sm"
+                className="h-9 rounded-lg"
                 onClick={() => setDateFilter("all")}
               >
                 {isAr ? "الكل" : "All"}
               </Button>
-            </div>
 
-            <select
-              value={doctorFilter}
-              onChange={(e) => setDoctorFilter(e.target.value)}
-              className="h-9 rounded-lg border border-input bg-background px-3 text-xs font-medium"
-            >
-              <option value="all">
-                {isAr ? "جميع الأطباء" : "All Doctors"}
-              </option>
-              {doctors.map((doc) => (
-                <option key={doc.id} value={doc.id}>
-                  {isAr ? doc.nameAr : doc.nameEn}
+              <select
+                value={doctorFilter}
+                onChange={(e) => setDoctorFilter(e.target.value)}
+                className="h-9 rounded-lg border border-input bg-background px-3 text-xs font-medium"
+              >
+                <option value="all">
+                  {isAr ? "جميع الأطباء" : "All Doctors"}
                 </option>
-              ))}
-            </select>
+                {doctors.map((doc) => (
+                  <option key={doc.id} value={doc.id}>
+                    {isAr ? doc.nameAr : doc.nameEn}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
 
           {/* Status Filter Pills */}
@@ -317,22 +332,27 @@ export function AppointmentsManager({
                   : "border border-border bg-slate-50 text-slate-600 hover:text-foreground"
               }`}
             >
-              {isAr ? `الكل (${visible.length})` : `All (${visible.length})`}
+              {isAr
+                ? `الكل (${baseFiltered.length})`
+                : `All (${baseFiltered.length})`}
             </button>
-            {STATUS_LIST.map((st) => (
-              <button
-                key={st}
-                type="button"
-                onClick={() => setStatusFilter(st)}
-                className={`cursor-pointer rounded-full px-3.5 py-1 text-xs font-semibold transition ${
-                  statusFilter === st
-                    ? "bg-primary text-white"
-                    : "border border-border bg-slate-50 text-slate-600 hover:text-foreground"
-                }`}
-              >
-                {APPOINTMENT_STATUS_META[st][locale]}
-              </button>
-            ))}
+            {STATUS_LIST.map((st) => {
+              const count = baseFiltered.filter((r) => r.status === st).length;
+              return (
+                <button
+                  key={st}
+                  type="button"
+                  onClick={() => setStatusFilter(st)}
+                  className={`cursor-pointer rounded-full px-3.5 py-1 text-xs font-semibold transition ${
+                    statusFilter === st
+                      ? "bg-primary text-white"
+                      : "border border-border bg-slate-50 text-slate-600 hover:text-foreground"
+                  }`}
+                >
+                  {APPOINTMENT_STATUS_META[st][locale]} ({count})
+                </button>
+              );
+            })}
           </div>
         </CardContent>
       </Card>
@@ -351,9 +371,13 @@ export function AppointmentsManager({
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead>{isAr ? "التذكرة والوقت" : "Ref & Time"}</TableHead>
+                    <TableHead>
+                      {isAr ? "التذكرة والوقت" : "Ref & Time"}
+                    </TableHead>
                     <TableHead>{isAr ? "المريض" : "Patient"}</TableHead>
-                    <TableHead>{isAr ? "الطبيب والزيارة" : "Doctor & Visit"}</TableHead>
+                    <TableHead>
+                      {isAr ? "الطبيب والزيارة" : "Doctor & Visit"}
+                    </TableHead>
                     <TableHead>{isAr ? "الدفع" : "Payment"}</TableHead>
                     <TableHead>{isAr ? "الحالة" : "Status"}</TableHead>
                     <TableHead className="text-end">
@@ -389,7 +413,10 @@ export function AppointmentsManager({
                             {row.bookingRef}
                           </p>
                           <p className="mt-0.5 text-xs text-muted-foreground">
-                            <span dir="ltr" className="inline-block font-mono-tabular">
+                            <span
+                              dir="ltr"
+                              className="inline-block font-mono-tabular"
+                            >
                               {row.appointmentDate}
                             </span>{" "}
                             ·{" "}
@@ -416,7 +443,10 @@ export function AppointmentsManager({
                             )}
                           </div>
                           <p className="mt-0.5 text-xs text-muted-foreground">
-                            <span dir="ltr" className="inline-block font-mono-tabular">
+                            <span
+                              dir="ltr"
+                              className="inline-block font-mono-tabular"
+                            >
                               {row.patientPhone}
                             </span>{" "}
                             · {BOOKING_SOURCE_META[row.bookingSource][locale]}
@@ -482,7 +512,9 @@ export function AppointmentsManager({
                                 onClick={() =>
                                   handleStatusChange(row.id, "checked_in")
                                 }
-                                title={isAr ? "تسجيل وصول فوري" : "Quick Check-In"}
+                                title={
+                                  isAr ? "تسجيل وصول فوري" : "Quick Check-In"
+                                }
                                 className="h-7 rounded-lg border-teal-200 bg-teal-50 px-2 text-[11px] text-teal-800 hover:bg-teal-600 hover:text-white"
                               >
                                 <UserCheck className="h-3.5 w-3.5" />
@@ -601,24 +633,24 @@ export function AppointmentsManager({
                     }
                     className="h-9 w-full rounded-lg border border-input bg-background px-3 text-sm"
                   >
-                    {(["new_visit", "follow_up", "consultation"] as VisitType[]).map(
-                      (vt) => (
-                        <option key={vt} value={vt}>
-                          {VISIT_TYPE_META[vt][locale]}
-                        </option>
-                      ),
-                    )}
+                    {(
+                      ["new_visit", "follow_up", "consultation"] as VisitType[]
+                    ).map((vt) => (
+                      <option key={vt} value={vt}>
+                        {VISIT_TYPE_META[vt][locale]}
+                      </option>
+                    ))}
                   </select>
                 </div>
 
                 <div className="space-y-1.5">
                   <Label>{isAr ? "التاريخ" : "Date"}</Label>
-                  <Input
-                    type="date"
-                    dir="ltr"
-                    required
+                  <DatePicker
                     value={walkInDate}
-                    onChange={(e) => setWalkInDate(e.target.value)}
+                    onChange={setWalkInDate}
+                    locale={locale}
+                    baseDateForStep={todayStr}
+                    className="w-full"
                   />
                 </div>
 
@@ -658,7 +690,9 @@ export function AppointmentsManager({
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label>{isAr ? "مصدر الحجز والحالة" : "Source & Initial Status"}</Label>
+                  <Label>
+                    {isAr ? "مصدر الحجز والحالة" : "Source & Initial Status"}
+                  </Label>
                   <div className="grid grid-cols-2 gap-2">
                     <select
                       value={walkInSource}
@@ -667,7 +701,9 @@ export function AppointmentsManager({
                       }
                       className="h-9 rounded-lg border border-input bg-background px-2 text-xs"
                     >
-                      <option value="walk_in">{isAr ? "حضوري" : "Walk-In"}</option>
+                      <option value="walk_in">
+                        {isAr ? "حضوري" : "Walk-In"}
+                      </option>
                       <option value="phone">{isAr ? "هاتف" : "Phone"}</option>
                     </select>
                     <select
@@ -871,7 +907,9 @@ export function AppointmentsManager({
                   ) : (
                     <CheckCircle2 className="h-4 w-4" />
                   )}
-                  <span>{isAr ? "حفظ التحصيل والملاحظات" : "Save Billing"}</span>
+                  <span>
+                    {isAr ? "حفظ التحصيل والملاحظات" : "Save Billing"}
+                  </span>
                 </Button>
               </div>
             </form>

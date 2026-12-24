@@ -431,10 +431,7 @@ export async function selfRescheduleAppointmentAction(
   const newDate = String(formData.get("newDate") ?? "").trim();
   const newSlot = String(formData.get("newSlot") ?? "").trim();
 
-  if (
-    !/^\d{4}-\d{2}-\d{2}$/.test(newDate) ||
-    !/^\d{2}:\d{2}$/.test(newSlot)
-  ) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(newDate) || !/^\d{2}:\d{2}$/.test(newSlot)) {
     return {
       ok: false,
       error: isAr

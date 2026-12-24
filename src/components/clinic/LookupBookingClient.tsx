@@ -13,10 +13,7 @@ import {
 } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import type { AppLocale } from "@/i18n/routing";
-import {
-  lookupBookingAction,
-  type LookupActionState,
-} from "@/actions/booking";
+import { lookupBookingAction, type LookupActionState } from "@/actions/booking";
 import { APPOINTMENT_STATUS_META, formatFee } from "@/lib/format";
 import { formatFullDate, formatTimeSlot } from "@/lib/slots";
 import { Badge } from "@/components/ui/badge";
@@ -111,7 +108,9 @@ export function LookupBookingClient({
             ) : (
               <>
                 <Search className="h-4 w-4" />
-                <span>{isAr ? "عرض حالة الحجز والتذكرة" : "Find My Ticket"}</span>
+                <span>
+                  {isAr ? "عرض حالة الحجز والتذكرة" : "Find My Ticket"}
+                </span>
               </>
             )}
           </Button>
@@ -134,7 +133,9 @@ export function LookupBookingClient({
             </div>
             <Badge
               variant="outline"
-              className={APPOINTMENT_STATUS_META[state.result.status].badgeClass}
+              className={
+                APPOINTMENT_STATUS_META[state.result.status].badgeClass
+              }
             >
               {APPOINTMENT_STATUS_META[state.result.status][locale]}
             </Badge>

@@ -90,7 +90,10 @@ async function OverviewContent({ locale }: { locale: AppLocale }) {
         {kpis.map((kpi) => {
           const Icon = kpi.icon;
           return (
-            <Card key={kpi.label} className="rounded-2xl border-slate-200 bg-white">
+            <Card
+              key={kpi.label}
+              className="rounded-2xl border-slate-200 bg-white"
+            >
               <CardContent className="flex items-start justify-between p-5">
                 <div>
                   <p className="text-xs font-medium text-muted-foreground">
@@ -130,7 +133,9 @@ async function OverviewContent({ locale }: { locale: AppLocale }) {
           <CardContent>
             <ClinicAnalyticsChart
               data={stats.last7DaysChart}
-              currencySymbol={isAr ? settings.currencySymbolAr : settings.currencySymbolEn}
+              currencySymbol={
+                isAr ? settings.currencySymbolAr : settings.currencySymbolEn
+              }
             />
           </CardContent>
         </Card>

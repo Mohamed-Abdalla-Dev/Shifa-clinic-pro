@@ -67,7 +67,9 @@ export function BookingScheduler({
       const result = await createBookingAction(prevState, formData);
       if (result.ok && result.bookingRef) {
         toast.success(
-          isAr ? "تم تأكيد حجز موعدك بنجاح!" : "Appointment booked successfully!",
+          isAr
+            ? "تم تأكيد حجز موعدك بنجاح!"
+            : "Appointment booked successfully!",
         );
         router.push(`/ticket/${result.bookingRef}`);
       }
@@ -138,7 +140,8 @@ export function BookingScheduler({
           {days.map((day) => {
             const active = day.dateStr === optimisticDate;
             const isOff = Boolean(timeOffMap.get(day.dateStr));
-            const works = doctor.availableDays.includes(day.dayOfWeek) && !isOff;
+            const works =
+              doctor.availableDays.includes(day.dayOfWeek) && !isOff;
 
             return (
               <button
@@ -262,7 +265,11 @@ export function BookingScheduler({
       <Card className="rounded-2xl border-border bg-white p-5 sm:p-6">
         <div className="flex items-center gap-2 text-base font-bold text-foreground">
           <Stethoscope className="h-4 w-4 text-primary" />
-          <h2>{isAr ? "3. بيانات المريض ونوع الزيارة" : "3. Visit Type & Patient Details"}</h2>
+          <h2>
+            {isAr
+              ? "3. بيانات المريض ونوع الزيارة"
+              : "3. Visit Type & Patient Details"}
+          </h2>
         </div>
 
         <form action={formAction} className="mt-5 space-y-5">
@@ -402,7 +409,9 @@ export function BookingScheduler({
                 </>
               ) : (
                 <span>
-                  {isAr ? "تأكيد الحجز وإصدار التذكرة" : "Confirm & Issue Ticket"}
+                  {isAr
+                    ? "تأكيد الحجز وإصدار التذكرة"
+                    : "Confirm & Issue Ticket"}
                 </span>
               )}
             </Button>

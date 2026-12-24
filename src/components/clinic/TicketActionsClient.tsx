@@ -26,6 +26,7 @@ import {
   formatTimeSlot,
   generateDoctorSlots,
   getBookingCalendarDays,
+  isSlotInPast,
   type ClinicNow,
   type DoctorScheduleConfig,
 } from "@/lib/slots";
@@ -76,8 +77,26 @@ export function TicketActionsClient({
   const [panelMode, setPanelMode] = useState<"none" | "cancel" | "reschedule">(
     "none",
   );
-  const [newDate, setNewDate] = useState(appointmentDate);
+  const calendarDays = getBookingCalendarDays(
+    settings.bookingWindowDays,
+    clinicNow.dateStr,
+  ).filter(
+    (d) =>
+      doctorSchedule.availableDays.includes(d.dayOfWeek) &&
+      !doctorSchedule.timeOffDates.includes(d.dateStr),
+  );
+  const doctorSlots = generateDoctorSlots(doctorSchedule);
+
+  const defaultRescheduleDate =
+    calendarDays.find((d) => d.dateStr === appointmentDate)?.dateStr ??
+    calendarDays[0]?.dateStr ??
+    appointmentDate;
+
+  const [newDate, setNewDate] = useState(defaultRescheduleDate);
   const [newSlot, setNewSlot] = useState("");
+  const availableRescheduleSlots = doctorSlots.filter(
+    (slot) => !isSlotInPast(newDate, slot, clinicNow),
+  );
 
   const [cancelState, cancelAction, isCancelling] = useActionState(
     async (prev: SelfModifyState, fd: FormData) => {
@@ -150,15 +169,6 @@ export function TicketActionsClient({
     locale,
   });
 
-  const calendarDays = getBookingCalendarDays(
-    settings.bookingWindowDays,
-    clinicNow.dateStr,
-  ).filter(
-    (d) =>
-      doctorSchedule.availableDays.includes(d.dayOfWeek) &&
-      !doctorSchedule.timeOffDates.includes(d.dateStr),
-  );
-  const doctorSlots = generateDoctorSlots(doctorSchedule);
   const activeModifiable =
     canSelfModify && (status === "pending" || status === "confirmed");
 
@@ -293,8 +303,12 @@ export function TicketActionsClient({
                 disabled={isCancelling}
                 className="rounded-lg"
               >
-                {isCancelling && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                <span>{isAr ? "تأكيد إلغاء الحجز" : "Confirm Cancellation"}</span>
+                {isCancelling && (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                )}
+                <span>
+                  {isAr ? "تأكيد إلغاء الحجز" : "Confirm Cancellation"}
+                </span>
               </Button>
             </form>
           )}
@@ -316,7 +330,10 @@ export function TicketActionsClient({
                     id="rs-date"
                     name="newDate"
                     value={newDate}
-                    onChange={(e) => setNewDate(e.target.value)}
+                    onChange={(e) => {
+                      setNewDate(e.target.value);
+                      setNewSlot("");
+                    }}
                     className="h-9 w-full rounded-lg border border-input bg-white px-3 text-xs"
                   >
                     {calendarDays.map((d) => (
@@ -340,9 +357,15 @@ export function TicketActionsClient({
                     className="h-9 w-full rounded-lg border border-input bg-white px-3 text-xs"
                   >
                     <option value="">
-                      {isAr ? "اختر التوقيت..." : "Choose time..."}
+                      {availableRescheduleSlots.length === 0
+                        ? isAr
+                          ? "لا توجد ساعات متبقية اليوم"
+                          : "No remaining slots today"
+                        : isAr
+                          ? "اختر التوقيت..."
+                          : "Choose time..."}
                     </option>
-                    {doctorSlots.map((slot) => (
+                    {availableRescheduleSlots.map((slot) => (
                       <option key={slot} value={slot}>
                         {formatTimeSlot(slot, locale)}
                       </option>

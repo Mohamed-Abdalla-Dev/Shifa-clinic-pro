@@ -1,13 +1,10 @@
 import Image from "next/image";
-import { ArrowRight, CalendarCheck, Clock } from "lucide-react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import type { AppLocale } from "@/i18n/routing";
 import type { ClinicSettings } from "@/db/schema";
 import type { PublicDoctor } from "@/data/clinic";
 import { formatFee } from "@/lib/format";
-import { formatTimeSlot } from "@/lib/slots";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 
 export function DoctorCard({
   doctor,
@@ -22,77 +19,61 @@ export function DoctorCard({
   const name = isAr ? doctor.nameAr : doctor.nameEn;
   const specialty = isAr ? doctor.specialtyAr : doctor.specialtyEn;
   const bio = isAr ? doctor.bioAr : doctor.bioEn;
+  const ArrowIcon = isAr ? ArrowLeft : ArrowRight;
   const currency = {
     symbolAr: settings.currencySymbolAr,
     symbolEn: settings.currencySymbolEn,
   };
 
   return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-white shadow-xs transition duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md">
-      <div className="flex items-start gap-4 p-5">
-        <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-2xl border border-border bg-slate-100">
-          <Image
-            src={doctor.avatarUrl || "/images/doctor_dental_female_1795703716458.jpg"}
-            alt={name}
-            fill
-            sizes="80px"
-            className="object-cover"
-          />
-        </div>
+    <article className="flex h-full flex-col justify-between rounded-xl border border-slate-200 bg-white p-6 transition-colors duration-150 hover:border-teal-300">
+      <div>
+        <div className="flex items-start gap-4">
+          <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
+            <Image
+              src={
+                doctor.avatarUrl ||
+                "/images/doctor_dental_female_1795703716458.jpg"
+              }
+              alt={name}
+              fill
+              sizes="80px"
+              className="object-cover"
+            />
+          </div>
 
-        <div className="min-w-0 flex-1">
-          <Badge
-            variant="outline"
-            className="border-teal-200 bg-teal-50 text-[11px] font-semibold text-teal-800"
-          >
-            {specialty}
-          </Badge>
-          <h3 className="mt-1.5 truncate text-lg font-bold text-foreground transition group-hover:text-primary">
-            {name}
-          </h3>
-          <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-            <span className="inline-flex items-center gap-1">
-              <Clock className="h-3.5 w-3.5 text-primary" />
-              {isAr
-                ? `${doctor.slotDurationMinutes} دقيقة / كشف`
-                : `${doctor.slotDurationMinutes} min / visit`}
-            </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-medium text-teal-700">{specialty}</p>
+            <h3 className="mt-1 truncate text-lg font-bold text-slate-900">
+              {name}
+            </h3>
+            <p className="mt-1 text-xs text-slate-500 tabular-nums">
+              {isAr ? "رسوم الكشف" : "Consultation"} ·{" "}
+              {formatFee(doctor.consultationFee, currency, locale)} ·{" "}
+              {doctor.slotDurationMinutes} {isAr ? "د" : "min"}
+            </p>
           </div>
         </div>
+
+        <p className="mt-4 line-clamp-3 text-sm leading-relaxed text-slate-600">
+          {bio}
+        </p>
       </div>
 
-      <p className="line-clamp-2 px-5 text-sm leading-relaxed text-muted-foreground">
-        {bio}
-      </p>
-
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-y border-border/70 bg-slate-50/70 px-5 py-3 text-xs">
-        <div>
-          <span className="text-muted-foreground">
-            {isAr ? "سعر الكشف: " : "Consultation: "}
+      <div className="mt-6 flex items-center justify-between border-t border-slate-100 pt-4">
+        <div className="text-sm font-bold text-slate-900 tabular-nums">
+          {doctor.consultationFee}{" "}
+          <span className="text-xs font-medium text-slate-500">
+            {isAr ? settings.currencySymbolAr : settings.currencySymbolEn}
           </span>
-          <span className="font-mono-tabular font-bold text-foreground">
-            {formatFee(doctor.consultationFee, currency, locale)}
-          </span>
-          {doctor.followUpFee > 0 && (
-            <span className="ms-2 text-[11px] text-muted-foreground">
-              ({isAr ? "مراجعة" : "Follow-up"}:{" "}
-              {formatFee(doctor.followUpFee, currency, locale)})
-            </span>
-          )}
         </div>
-        <span className="font-mono-tabular text-[11px] font-medium text-teal-700">
-          {formatTimeSlot(doctor.workStartTime, locale)} –{" "}
-          {formatTimeSlot(doctor.workEndTime, locale)}
-        </span>
-      </div>
 
-      <div className="mt-auto p-5">
-        <Link href={`/book/${doctor.slug}`} className="block">
-          <Button className="h-10 w-full rounded-xl font-semibold">
-            <CalendarCheck className="h-4 w-4" />
-            <span>{isAr ? "احجز موعدك الآن" : "Book Appointment"}</span>
-            <ArrowRight className="h-4 w-4 rtl:-scale-x-100" />
-          </Button>
+        <Link
+          href={`/book/${doctor.slug}`}
+          className="inline-flex h-10 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-teal-600 px-4 text-sm font-medium text-white transition-colors hover:bg-teal-700"
+        >
+          <span>{isAr ? "اختر الموعد" : "Select Time"}</span>
+          <ArrowIcon className="h-4 w-4" />
         </Link>
       </div>
     </article>

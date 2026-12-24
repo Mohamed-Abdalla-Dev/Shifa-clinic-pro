@@ -251,14 +251,37 @@ async function seed() {
   }
 
   // 4. Sample Patients + Appointments (only if appointments table is empty)
-  const existingAppts = await db.select({ id: appointments.id }).from(appointments).limit(1);
+  const existingAppts = await db
+    .select({ id: appointments.id })
+    .from(appointments)
+    .limit(1);
   if (existingAppts.length === 0) {
     const samplePatients = [
-      { fullName: "محمد عبدالله السالم", phone: "+218 91-2345678", receptionNotes: "يفضّل المواعيد الصباحية" },
-      { fullName: "فاطمة الزهراء الترهوني", phone: "+218 92-3456789", receptionNotes: "" },
-      { fullName: "يوسف علي المبروك", phone: "+218 91-8765432", receptionNotes: "مراجعة دورية للأطفال" },
-      { fullName: "آمنة سالم الشريف", phone: "+218 94-5678901", receptionNotes: "" },
-      { fullName: "عمر مفتاح البرعصي", phone: "+218 91-4455667", receptionNotes: "حساسية من البنسلين" },
+      {
+        fullName: "محمد عبدالله السالم",
+        phone: "+218 91-2345678",
+        receptionNotes: "يفضّل المواعيد الصباحية",
+      },
+      {
+        fullName: "فاطمة الزهراء الترهوني",
+        phone: "+218 92-3456789",
+        receptionNotes: "",
+      },
+      {
+        fullName: "يوسف علي المبروك",
+        phone: "+218 91-8765432",
+        receptionNotes: "مراجعة دورية للأطفال",
+      },
+      {
+        fullName: "آمنة سالم الشريف",
+        phone: "+218 94-5678901",
+        receptionNotes: "",
+      },
+      {
+        fullName: "عمر مفتاح البرعصي",
+        phone: "+218 91-4455667",
+        receptionNotes: "حساسية من البنسلين",
+      },
     ];
 
     const patientMap = new Map<string, number>();

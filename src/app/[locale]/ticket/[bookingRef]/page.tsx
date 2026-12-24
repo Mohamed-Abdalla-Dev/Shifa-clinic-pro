@@ -126,7 +126,9 @@ async function TicketContent({
               {APPOINTMENT_STATUS_META[record.status][locale]}
             </Badge>
             <Badge variant="outline" className="text-xs">
-              <span className={PAYMENT_STATUS_META[record.paymentStatus].className}>
+              <span
+                className={PAYMENT_STATUS_META[record.paymentStatus].className}
+              >
                 {PAYMENT_STATUS_META[record.paymentStatus][locale]}
               </span>
             </Badge>
@@ -236,7 +238,11 @@ async function TicketContent({
 
         <div className="border-t border-border pt-4 text-end no-print">
           <Link href="/">
-            <Button variant="ghost" size="sm" className="rounded-xl text-primary">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="rounded-xl text-primary"
+            >
               {isAr ? "حجز موعد آخر ←" : "Book Another Appointment →"}
             </Button>
           </Link>

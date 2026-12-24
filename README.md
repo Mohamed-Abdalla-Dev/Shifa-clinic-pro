@@ -1,4 +1,4 @@
-# Shifa Smart Clinic Pro | عيادة الشفاء الذكية
+# Shifa Smart Clinic Pro
 
 An enterprise-grade, bilingual (**Arabic RTL / English LTR**) medical clinic booking & reception operations platform built with **Next.js 16 (Cache Components / PPR)**, **React 19**, **TypeScript**, **Drizzle ORM**, **Neon PostgreSQL**, **Better Auth**, and **Private Vercel Blob**.
 

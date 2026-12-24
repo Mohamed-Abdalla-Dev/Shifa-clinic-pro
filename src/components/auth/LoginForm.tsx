@@ -39,7 +39,9 @@ export function LoginForm({ redirectTo = "/admin" }: { redirectTo?: string }) {
           <Stethoscope className="h-6 w-6" />
         </div>
         <h1 className="mt-4 text-xl font-bold text-foreground">
-          {isAr ? "بوابة الاستقبال وإدارة العيادة" : "Clinic Staff & Reception Sign In"}
+          {isAr
+            ? "بوابة الاستقبال وإدارة العيادة"
+            : "Clinic Staff & Reception Sign In"}
         </h1>
         <p className="mt-1.5 text-sm text-muted-foreground">
           {isAr

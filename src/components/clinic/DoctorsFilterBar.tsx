@@ -1,8 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useOptimistic, useState, useTransition } from "react";
 import { useLocale } from "next-intl";
-import { Search, X } from "lucide-react";
+import { Loader2, Search, X } from "lucide-react";
 import { useRouter } from "@/i18n/navigation";
 import type { AppLocale } from "@/i18n/routing";
 import { Button } from "@/components/ui/button";
@@ -22,7 +22,12 @@ export function DoctorsFilterBar({
   const locale = useLocale() as AppLocale;
   const router = useRouter();
   const isAr = locale === "ar";
+
   const [query, setQuery] = useState(initialQuery);
+  const [isPending, startTransition] = useTransition();
+  const [optimisticSpecialty, setOptimisticSpecialty] = useOptimistic(
+    activeSpecialty ?? "",
+  );
 
   const pushFilters = (next: { q?: string; specialty?: string }) => {
     const params = new URLSearchParams();
@@ -31,16 +36,23 @@ export function DoctorsFilterBar({
       params.set("specialty", next.specialty);
     }
     const qs = params.toString();
-    router.push(qs ? `/?${qs}` : "/");
+    const target = qs ? `/?${qs}` : "/";
+
+    // IMPORTANT: `{ scroll: false }` prevents Next.js from jumping to y=0!
+    // Wrapping in `startTransition` keeps the current doctors mounted cleanly with ZERO flicker.
+    startTransition(() => {
+      setOptimisticSpecialty(next.specialty ?? "");
+      router.replace(target, { scroll: false });
+    });
   };
 
   // React 19 native form action — ZERO onSubmit / e.preventDefault()!
   const searchAction = (formData: FormData) => {
     const q = String(formData.get("q") ?? query);
-    pushFilters({ q, specialty: activeSpecialty });
+    pushFilters({ q, specialty: optimisticSpecialty || undefined });
   };
 
-  const hasFilters = Boolean(initialQuery || activeSpecialty);
+  const hasFilters = Boolean(initialQuery || optimisticSpecialty);
 
   return (
     <div className="space-y-4 rounded-2xl border border-border bg-white p-4 shadow-xs sm:p-5">
@@ -60,8 +72,16 @@ export function DoctorsFilterBar({
             className="h-10 rounded-xl ps-10"
           />
         </div>
-        <Button type="submit" className="h-10 rounded-xl px-6">
-          {isAr ? "بحث" : "Search"}
+        <Button
+          type="submit"
+          disabled={isPending}
+          className="h-10 rounded-xl px-6"
+        >
+          {isPending ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <span>{isAr ? "بحث" : "Search"}</span>
+          )}
         </Button>
       </form>
 
@@ -70,7 +90,7 @@ export function DoctorsFilterBar({
           type="button"
           onClick={() => pushFilters({ q: query, specialty: undefined })}
           className={`cursor-pointer rounded-full px-4 py-1.5 text-xs font-semibold transition ${
-            !activeSpecialty
+            !optimisticSpecialty
               ? "bg-primary text-white shadow-xs"
               : "border border-border bg-slate-50 text-slate-600 hover:border-primary/50 hover:text-primary"
           }`}
@@ -79,9 +99,9 @@ export function DoctorsFilterBar({
         </button>
 
         {specialties.map((spec) => {
-          const key = isAr ? spec.ar : spec.en;
+          const label = isAr ? spec.ar : spec.en;
           const isSelected =
-            activeSpecialty === spec.ar || activeSpecialty === spec.en;
+            optimisticSpecialty === spec.ar || optimisticSpecialty === spec.en;
 
           return (
             <button
@@ -94,17 +114,24 @@ export function DoctorsFilterBar({
                   : "border border-border bg-slate-50 text-slate-600 hover:border-primary/50 hover:text-primary"
               }`}
             >
-              {key}
+              {label}
             </button>
           );
         })}
+
+        {isPending && (
+          <span className="inline-flex items-center gap-1.5 text-xs font-medium text-primary">
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            <span>{isAr ? "جاري التصفية..." : "Filtering..."}</span>
+          </span>
+        )}
 
         {hasFilters && (
           <button
             type="button"
             onClick={() => {
               setQuery("");
-              router.push("/");
+              pushFilters({ q: undefined, specialty: undefined });
             }}
             className="ms-auto inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-muted-foreground hover:text-destructive"
           >

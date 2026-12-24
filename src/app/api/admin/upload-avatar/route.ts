@@ -83,7 +83,7 @@ export async function POST(request: Request): Promise<NextResponse> {
 }
 
 const deleteAvatarSchema = z.object({
-  key: z.string().url().refine(isVercelBlobUrl, "Invalid Blob URL"),
+  key: z.url("Invalid Blob URL").refine(isVercelBlobUrl, "Invalid Blob URL"),
 });
 
 export async function DELETE(request: Request): Promise<NextResponse> {

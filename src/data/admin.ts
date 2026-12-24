@@ -22,19 +22,22 @@ export async function getClinicOverviewStats() {
   const monthPrefix = today.slice(0, 7); // "YYYY-MM"
   const thirtyDaysAgo = addDaysToYMD(today, -30);
 
-  const [recentAppointments, allDoctors, totalPatientsRows] = await Promise.all([
-    db.query.appointments.findMany({
-      where: gte(appointments.appointmentDate, thirtyDaysAgo),
-      orderBy: [desc(appointments.appointmentDate), asc(appointments.timeSlot)],
-      with: {
-        doctor: true,
-      },
-    }),
-    db
-      .select({ id: doctors.id, isActive: doctors.isActive })
-      .from(doctors),
-    db.select({ id: patients.id }).from(patients),
-  ]);
+  const [recentAppointments, allDoctors, totalPatientsRows] = await Promise.all(
+    [
+      db.query.appointments.findMany({
+        where: gte(appointments.appointmentDate, thirtyDaysAgo),
+        orderBy: [
+          desc(appointments.appointmentDate),
+          asc(appointments.timeSlot),
+        ],
+        with: {
+          doctor: true,
+        },
+      }),
+      db.select({ id: doctors.id, isActive: doctors.isActive }).from(doctors),
+      db.select({ id: patients.id }).from(patients),
+    ],
+  );
 
   const todayAppts = recentAppointments.filter(
     (a) => a.appointmentDate === today,
@@ -119,7 +122,9 @@ export async function getAdminAppointments(filters: {
     conditions.push(eq(appointments.appointmentDate, filters.date));
   }
   if (filters.status && filters.status !== "all") {
-    conditions.push(eq(appointments.status, filters.status as AppointmentStatus));
+    conditions.push(
+      eq(appointments.status, filters.status as AppointmentStatus),
+    );
   }
   if (filters.doctorId && filters.doctorId > 0) {
     conditions.push(eq(appointments.doctorId, filters.doctorId));
@@ -180,7 +185,10 @@ export async function getAdminPatients(query?: string) {
     orderBy: [desc(patients.updatedAt)],
     with: {
       appointments: {
-        orderBy: [desc(appointments.appointmentDate), desc(appointments.timeSlot)],
+        orderBy: [
+          desc(appointments.appointmentDate),
+          desc(appointments.timeSlot),
+        ],
       },
     },
   });
@@ -199,7 +207,9 @@ export async function getAdminPatients(query?: string) {
 export type AdminAppointmentRow = Awaited<
   ReturnType<typeof getAdminAppointments>
 >[number];
-export type AdminDoctorRow = Awaited<ReturnType<typeof getAdminDoctors>>[number];
+export type AdminDoctorRow = Awaited<
+  ReturnType<typeof getAdminDoctors>
+>[number];
 export type AdminPatientRow = Awaited<
   ReturnType<typeof getAdminPatients>
 >[number];
